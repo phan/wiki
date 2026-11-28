@@ -356,6 +356,8 @@ Phan reads the following spellings that are common in code annotated for PHPStan
 | `finite-float` | `float` |
 | `Closure(): Gen<int>\|string` (a return type with type arguments, `?` or an array shape; the `\|string` is not part of it) | `Closure():(Gen<int>)\|string` |
 | `ArrayAccess<array-key, covariant mixed>` (`covariant`, `contravariant`) | `ArrayAccess<array-key, mixed>` |
+| `Builder<*>`, `Relation<*, *, *>` (`*` as a type argument) | `Builder<mixed>`, `Relation<mixed,mixed,mixed>` |
+| `Builder<$this>` (`$this` as a type argument) | `Builder<static>` |
 | `'->'\|'<='` (`<`, `>` or `\|` in a literal) | `'-\x3e'\|'\x3c='` |
 | `number` | `int\|float` |
 | `numeric` | `int\|float\|string` |
