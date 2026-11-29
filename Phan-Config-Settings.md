@@ -918,6 +918,25 @@ of the php executable used to execute Phan.
 
 (Default: `null`)
 
+### PHP version guards
+
+`minimum_target_php_version` and `target_php_version` also decide how Phan treats code that checks the PHP version (Phan 6.1.0+).
+A branch that cannot run on any PHP version from `minimum_target_php_version` to `target_php_version` is still analyzed
+(what it uses counts as referenced, the variables it sets are merged as before, and its suppressions count as used), but its issues are not reported.
+
+```php
+if (\PHP_VERSION_ID < 80000) {
+    // No PhanDeprecatedFunctionInternal here
+    $orig = libxml_disable_entity_loader(true);
+}
+```
+
+- Recognized conditions: `PHP_VERSION_ID`, `PHP_MAJOR_VERSION` or `PHP_MINOR_VERSION` (when the targeted versions have one major version) compared with an integer (`<`, `<=`, `>`, `>=`, `==`, `===`, `!=`, `!==`, either order, with or without the leading `\`); `version_compare(PHP_VERSION, '8.0', '<')` with any operator of `version_compare()`; `version_compare(PHP_VERSION, '8.0') < 0`; and `&&` and `||` of those.
+- They are recognized in `if`/`elseif` (after a condition that is always true, the `elseif` and `else` branches cannot run), on the right side of `&&` and `||`, and in the sides of `?:`.
+- The range is in whole minor versions and starts at PHP 8.1, since Phan 6 analyzes code as PHP 8.1 or newer: a `minimum_target_php_version` below 8.1 counts as 8.1, so `PHP_VERSION_ID < 80000` is always false. A target of 8.6 has no upper bound.
+- A branch that can run on some targeted version (e.g. `PHP_VERSION_ID < 80300` with 8.1 to 8.4) is analyzed and reported as usual.
+- Not recognized: code after an early `return` in a version check, `!` of a condition, `match`/`switch`, and conditions stored in variables or constants.
+
 # Type Casting
 
 These configuration settings affect the rules Phan uses to check if a given type can be cast to another type.
