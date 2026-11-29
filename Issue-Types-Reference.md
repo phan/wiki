@@ -498,6 +498,39 @@ class Square implements Shape {
 }
 ```
 
+### PhanInterfaceRequireExtendsMissing
+
+A class implements an interface annotated with `@require-extends` (or `@psalm-require-extends`, `@phpstan-require-extends`) but does not extend the required class. Interfaces that the class's interfaces extend are checked too. (Since Phan 6.1.0)
+
+**Example**:
+```php
+abstract class Model {}
+
+/** @phpstan-require-extends Model */
+interface Auditable {}
+
+class Report implements Auditable {}  // Error: Interface \Auditable requires implementing class \Report to extend \Model
+```
+
+**Fix**: Extend the required class.
+
+```php
+class Report extends Model implements Auditable {}  // OK
+```
+
+### PhanInterfaceRequireImplementsMissing
+
+The same for `@require-implements` (or `@psalm-require-implements`, `@phpstan-require-implements`) on an interface: the implementing class does not implement the required interface.
+
+```php
+interface HasKey {}
+
+/** @require-implements HasKey */
+interface Auditable {}
+
+class Report implements Auditable {}  // Error: Interface \Auditable requires implementing class \Report to implement \HasKey
+```
+
 ---
 
 ## Type Mismatches

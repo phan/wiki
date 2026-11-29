@@ -1751,6 +1751,25 @@ class Invalid {
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQ0MYBsCGBnFACAsgTwMLLXQG9p0z0wAnAewBcBTOBgE3RVqVoEs50uA7WugAkcagFdB6ALzoADAG5S5MOIBGCHugBmkpl2r90iVCkz1aEaswAUASgBcbDt15F0lC+MpHhlrigK6AC+0KECDJTaSHD0WNgAkoL0UTFxJOQU6pq8uvz6hnzJqbHmltb2TgBu1FzMSqHQeQVGHADW9GZ4BCg2OPimItRqAFaMtI7oNXXEjQD0AFQLpAvoAAKeAI7iXJ4AtPQAHgz8zBj9PSvrWzv7XAC2YAj09-SC54nF0bErc9C0lCQXCEOAAKoDgcRlGRVBotM1uIUAUDaGUrLZJtNWBlMuQUPQENoHA5RBJBABqclKXHkPwQAJ7AB8JjQaIqdiZERS33obIx1Jp6HanQuphsdICdgFZFCjRZGCSVSQmmx0PQ4nx8XBKKCczm6BewIwAAUIEh+NrgQAlejbXb0ACixzeZ0wARQAgA5gAadCm82W2g2u2eBKPZ6vd5utBesKwGz8egAd3QiuVdXsHOZPT59l1+sNtBNZv4AFVToxkJ5mHygA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
 
+Since Phan 6.1.0, the annotations are also honoured on an interface (as PHPStan's `@phpstan-require-extends` is used on interfaces such as Laravel Auditing's `Auditable`). The members of the named class can be used through the interface type, and through interfaces that extend it. Classes implementing the interface are not given abstract copies of these members: they get them from the class they extend. A class implementing the interface without extending the named class (or implementing the named interface) gets `PhanInterfaceRequireExtendsMissing` (or `PhanInterfaceRequireImplementsMissing`).
+
+```php
+abstract class Model {
+    public function getKey(): int { return 1; }
+}
+
+/** @phpstan-require-extends Model */
+interface Auditable {}
+
+class Post extends Model implements Auditable {}  // OK
+
+class Report implements Auditable {}  // emits PhanInterfaceRequireExtendsMissing
+
+function audit(Auditable $a): int {
+    return $a->getKey();  // OK: getKey() of Model
+}
+```
+
 In older versions of Phan, the trait's methods get `PhanUndeclaredMethod` for these members; adding [@mixin](#mixin) of the class and the interface allows using their public methods and properties.
 
 Since Phan 6.1.0, the annotation is also checked where it is declared, whether or not the trait is used:
