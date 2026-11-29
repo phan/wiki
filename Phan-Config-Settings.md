@@ -932,6 +932,7 @@ if (\PHP_VERSION_ID < 80000) {
 ```
 
 - Recognized conditions: `PHP_VERSION_ID`, `PHP_MAJOR_VERSION` or `PHP_MINOR_VERSION` (when the targeted versions have one major version) compared with an integer (`<`, `<=`, `>`, `>=`, `==`, `===`, `!=`, `!==`, either order, with or without the leading `\`); `version_compare(PHP_VERSION, '8.0', '<')` with any operator of `version_compare()`; `version_compare(PHP_VERSION, '8.0') < 0`; and `&&` and `||` of those.
+- The names must be PHP's global constants and `version_compare()`: a constant or function of the current namespace, `namespace\PHP_VERSION_ID` and `use const`/`use function` imports are not recognized.
 - They are recognized in `if`/`elseif` (after a condition that is always true, the `elseif` and `else` branches cannot run), on the right side of `&&` and `||`, and in the sides of `?:`.
 - The range is in whole minor versions and starts at PHP 8.1, since Phan 6 analyzes code as PHP 8.1 or newer: a `minimum_target_php_version` below 8.1 counts as 8.1, so `PHP_VERSION_ID < 80000` is always false. A target of 8.6 has no upper bound.
 - A branch that can run on some targeted version (e.g. `PHP_VERSION_ID < 80300` with 8.1 to 8.4) is analyzed and reported as usual.
