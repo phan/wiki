@@ -350,7 +350,9 @@ Phan reads the following spellings that are common in code annotated for PHPStan
 | `truthy-string` | `non-falsy-string` |
 | `"UTF-8"` (a literal in double quotes) | `'UTF-8'` |
 | `array{'Content-Type': string, "a b"?: int}` (a key in quotes) | `array{Content-Type:string,a\x20b?:int}` |
+| `array{'{DAV:}displayname': string}` (`{` or `}` in a key in quotes) | `array{\x7bDAV\x3a\x7ddisplayname:string}` |
 | `array{a: int, ...}`, `array{a: int, ...<string, mixed>}` (an array shape that can have other keys) | `array{a:int}\|mixed[]` |
+| `array{id: string}&array{name?: string}` (an intersection of array shapes) | `array{id:string,name?:string}` |
 | `interface-string`, `trait-string`, `enum-string` | `class-string` |
 | `closed-resource` | `resource` |
 | `finite-float` | `float` |
