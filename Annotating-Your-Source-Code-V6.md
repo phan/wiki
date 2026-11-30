@@ -1023,7 +1023,7 @@ function setOpacity($percentage) {
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQD0BU9oAJ7IAJgIYCcsFtkBLAOwBcBaPEgcwFNgBGAGkYCYA+ZAEnwHtyEZAFkBZISQCu+AEZ0cyABSMK7AJQo0mXAWLkqWWgxYBmRl24ATLAE9kAEVvI+AM2T9BSlWY2oM2PEJSSmp6JgBOAAZI5jZGaIsbOlxNDBw6MkkcEmQAZzIcUhpNWGgXSRIAYzIiAWQXPhx8LDJHMjpFXjEIZh5rG17uJNw1ZABvFGQp9MzsvLBC8hdFACIAUkiAFksKDbYdvcsVweGcQY9xQf61AG5oAF9oMsbm1paO9l62AFYvyLZNrdkLBYMgAPIAaWeTRabQ+Ji+v2QbH+gJuwNBAAUIIZkPIcI0AFzIRgmYi5ZySMi5IiWOjIUL0lTsJ4IJB+bSBPQhQxhGLxSIWMDySp0chYeglMoVaq1HK5DJg7CVIhkGydYU4UXi+ijCZTKYgnia7VkCX0ogUmiSHTkOh0SzIMh8ZByZCRVTRB5AA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
 
-Since Phan 6.1.0, `int<1, 12>` (the syntax of PHPStan and Psalm) is the same as `int-range<1, 12>`. A value of a range can be used where an `int`, a `float`, or an int type that contains the whole range (such as `positive-int` for `int<1, 12>`) is expected. An `int` can be passed where a range is expected: as for a literal int type, only a value that is known (a literal such as `13`) is checked against the range.
+Since Phan 6.1.0, `int<1, 12>` (the syntax of PHPStan and Psalm) is the same as `int-range<1, 12>`. A value of a range can be used where an `int`, a `float`, or an int type that contains the whole range (such as `positive-int` for `int<1, 12>`) is expected. An `int` can be passed where a range is expected: as for a literal int type, only a value that is known (a literal such as `13`) is checked against the range. So can the int types that Phan infers from conditions (`positive-int`, `negative-int`, `non-zero-int`), unless the range has none of their values (`negative-int` for `int<0, 255>` is reported).
 
 ### positive-int and negative-int
 
