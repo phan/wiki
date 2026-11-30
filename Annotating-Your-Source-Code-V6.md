@@ -101,14 +101,15 @@ function render(Repository $repo): void {
 
 The rules:
 
-- **Before an assignment** (`$x = ...;`, `$a = $b = ...;`, `[$a, $b] = ...;` / `list()`, `$x .= ...;`, `static $x;`, `global $x;`), the type is used for the assigned variable *after* the assignment. A nameless `/** @var T */` before `$x = ...;` applies to `$x`.
+- **Before an assignment** (`$x = ...;`, `$a = $b = ...;`, `[$a, $b] = ...;` / `list()`, `$x .= ...;`, `static $a = null, $b = null;`, `global $a, $b;`), the type is used for the assigned variable *after* the assignment. A nameless `/** @var T */` before `$x = ...;` applies to `$x`, but not to `[$a, $b] = ...;`.
 - **Before a `foreach`**, the types of the key and value variables (also destructured ones) are used in the loop body.
 - **Before any other statement** (`return`, `echo`, `if`, a call, ...), the named variable gets the type *before* the statement. A nameless `/** @var T */` before `return $x;` applies to `$x`.
 - **Several tags** in one comment, and several doc comments before one statement, are all used. For one variable, `@phan-var` takes precedence over `@phpstan-var` and `@psalm-var`, which take precedence over `@var`.
 - **The annotated type replaces the inferred type**, as `'@phan-var T $x';` does. A wrong annotation is not checked against the inferred type; Phan uses it, and problems show up where the variable is used.
 - **Undefined variables:** in a function, a tag for a variable that is not defined is ignored. In the global scope it defines the variable, for templates: `<?php /** @var \App\Model\User $user */ ?>`.
-- **Unreadable types:** a type that Phan can't read completely (conditional types, `int-mask-of<...>`, the reversed `@var $x T`) is ignored.
-- PHP attaches such a doc comment to the next closure or arrow function. Phan doesn't read its `@var` tags as tags of the closure.
+- **`$this`:** in the global scope of a file (a template that is included from a method), `/** @var \Illuminate\View\View $this */` defines `$this`, so later uses of `$this` in that file's global scope are not reported as `PhanUndeclaredThis`. In a function, a static method or a static closure the tag never creates `$this`. Where `$this` exists (an instance method, or a closure that is not static), the tag refines it like any other variable.
+- **Types:** a type can be written on several lines (`@var array{` with the fields on the following `*` lines). A tag whose type Phan can't read completely is ignored, instead of using a part of it: `null | int-mask-of<Foo::*> $flags`, `int|`, `Foo<Bar $x`, conditional types, and the reversed `@var $x T`. A tag without a variable name may have a description without `$`: `/** @var int the count */` is `int`.
+- PHP attaches such a doc comment to the next closure, arrow function, function or class. Phan doesn't read its `@var` tags as tags of that declaration.
 
 Not read:
 
@@ -117,7 +118,7 @@ Not read:
 - a nameless `@var` before anything other than `$x = ...;` or `return $x;`;
 - a doc comment before a declaration (function, class, property, constant): those are the declaration's doc comment, as before.
 
-To turn this off, set [`enable_inline_var_comments`](Phan-Config-Settings#enable_inline_var_comments) to `false`.
+To turn this off, set [`enable_inline_var_comments`](Phan-Config-Settings#enable_inline_var_comments) to `false`. Nothing is read when `read_type_annotations` is `false`.
 
 The string-literal form `'@phan-var T $x';` still works. It is placed *after* the statement and applies wherever it is written. `'@phan-var-force T $x';` creates a variable that doesn't exist. Use the string form when the code must not depend on this setting, or to annotate a variable in the middle of a statement list without a statement to attach to.
 
