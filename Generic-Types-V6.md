@@ -615,6 +615,8 @@ class SuiteCollection extends ArrayCollection {}
 
 The type arguments reach the classes that implement the interface and their subclasses, also for a method that is declared again without a type or with `{@inheritDoc}`. `foreach` over a value and `$value[...]` use the type arguments that an ancestor gives to `Traversable`, `Iterator`, `IteratorAggregate` or `ArrayAccess`.
 
+An interface can give them directly (`/** @extends \Traversable<int, Item> */ interface Items extends \Traversable {}`). When a class declares `current()`, `key()`, `getIterator()` or `offsetGet()` with a more specific type than the ancestor's annotation (`current(): Dog` under `@implements Iterator<int, Animal>`), the method's type is used.
+
 ### Template Defaults
 
 Since Phan 6.1.0, a template can have a default type, in the syntax of PHPStan: `@template T = Y` or `@template T of X = Y`.
