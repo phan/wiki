@@ -633,10 +633,14 @@ function users(): BelongsToMany { /* ... */ }
 - The default is used for a type argument that is left out: in a type (`Foo<A>`, `Foo`), and in `@extends`, `@implements` and `@use`. `PhanGenericMissingParameters` is not reported for the templates at the end of the list that have a default.
 - For a template of a function or method, the default is used when the arguments that the template is inferred from are left out of the call, or have known types that give the template no type.
 - The default is not used for an argument with an unknown type (the template stays unknown), and not for the templates that `new Foo(...)` infers from the constructor arguments.
+- A default can refer to an earlier template: with `@template T` and `@template U = T`, `U` is the type inferred for `T` when nothing else gives it a type.
+- An interface or trait with defaults that is implemented or used without `@implements`/`@use` gives its members the defaults instead of the raw template names.
 
 ### Template Inference From Union Parameters
 
 For a parameter with a union type such as `@param T|null $value` or `@param TCollection|Entity|null $data`, the types of the argument that another member of the union accepts are not used for the template (since Phan 6.1.0): passing an `Entity` for `TCollection|Entity|null` does not make `TCollection` an `Entity`, and is not `PhanTemplateTypeConstraintViolation`. The same holds for a class name passed for `T|class-string<T>` and a closure passed for `T|(Closure(): T)`.
+
+In a union of templates such as `@param TReason|TPromise $reason` with `@template TPromise of PromiseInterface`, a template with a bound only takes the argument types that satisfy its bound when a sibling template can take the rest. Passing an exception makes `TReason` the exception, leaves `TPromise` to its default or bound, and is not `PhanTemplateTypeConstraintViolation`.
 
 ## Generic Traits
 
