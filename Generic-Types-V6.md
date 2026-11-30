@@ -578,6 +578,66 @@ class GenericRepository implements Repository {
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQD0BU9oAJ7IAIBcCmBbMANgIY7IAqKa6kRAdgLQCW+Be2tmAzsgErZgB7To0wCATgE9gZAHyVY0AMbFO3AOLtsYxor6DhoycmaE2HbnqEjxE5AG8UyJ7FjIAkizOYSjAbQB0gdAAvkA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
 
+### Interfaces That Extend Generic Interfaces
+
+Since Phan 6.1.0, an interface gives the type arguments of the interfaces it extends with `@extends` (also `@template-extends`, `@phpstan-extends`, `@psalm-extends`), with one annotation for each extended interface. The annotations are matched to the `extends` list by name; a name that is not in the list is `PhanCommentExtendsUnrelatedInterface`.
+
+```php
+/**
+ * @template TKey of array-key
+ * @template T
+ */
+interface ReadableCollection {
+    /** @return T|null */
+    public function get(string|int $key);
+}
+
+/**
+ * @template TKey of array-key
+ * @template T
+ * @extends ReadableCollection<TKey, T>
+ * @extends ArrayAccess<TKey, T>
+ */
+interface Collection extends ReadableCollection, ArrayAccess {}
+
+/**
+ * @template TKey of array-key
+ * @template T
+ * @implements Collection<TKey, T>
+ */
+class ArrayCollection implements Collection { /* ... */ }
+
+/** @extends ArrayCollection<string, Suite> */
+class SuiteCollection extends ArrayCollection {}
+
+// (new SuiteCollection())->get('a') is Suite|null
+```
+
+The type arguments reach the classes that implement the interface and their subclasses, also for a method that is declared again without a type or with `{@inheritDoc}`. `foreach` over a value and `$value[...]` use the type arguments that an ancestor gives to `Traversable`, `Iterator`, `IteratorAggregate` or `ArrayAccess`.
+
+### Template Defaults
+
+Since Phan 6.1.0, a template can have a default type, in the syntax of PHPStan: `@template T = Y` or `@template T of X = Y`.
+
+```php
+/**
+ * @template TRelated of Model
+ * @template TPivot of Pivot = Pivot
+ */
+class BelongsToMany {}
+
+/** @return BelongsToMany<User> */   // the same as BelongsToMany<User, Pivot>
+function users(): BelongsToMany { /* ... */ }
+```
+
+- The default is used for a type argument that is left out: in a type (`Foo<A>`, `Foo`), and in `@extends`, `@implements` and `@use`. `PhanGenericMissingParameters` is not reported for the templates at the end of the list that have a default.
+- For a template of a function or method, the default is used when the arguments that the template is inferred from are left out of the call, or have known types that give the template no type.
+- The default is not used for an argument with an unknown type (the template stays unknown), and not for the templates that `new Foo(...)` infers from the constructor arguments.
+
+### Template Inference From Union Parameters
+
+For a parameter with a union type such as `@param T|null $value` or `@param TCollection|Entity|null $data`, the types of the argument that another member of the union accepts are not used for the template (since Phan 6.1.0): passing an `Entity` for `TCollection|Entity|null` does not make `TCollection` an `Entity`, and is not `PhanTemplateTypeConstraintViolation`. The same holds for a class name passed for `T|class-string<T>` and a closure passed for `T|(Closure(): T)`.
+
 ## Generic Traits
 
 **New in v6:** Phan now supports generic traits using the `@use` annotation.

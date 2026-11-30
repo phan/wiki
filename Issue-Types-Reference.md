@@ -1501,6 +1501,31 @@ function convert(int $x) {
 
 ---
 
+### PhanCommentExtendsUnrelatedInterface
+
+**Severity**: Low
+
+**Example**:
+```php
+/** @template T */
+interface Readable {}
+/** @template T */
+interface Countable2 {}
+
+/**
+ * @template T
+ * @extends Readable<T>
+ * @extends Countable2<T>  // PhanCommentExtendsUnrelatedInterface: the interface does not extend Countable2
+ */
+interface Collection extends Readable {}
+```
+
+**Cause**: An `@extends` (or `@template-extends`, `@phpstan-extends`, `@psalm-extends`) annotation on an interface names an interface that is not in its `extends` list (since Phan 6.1.0).
+
+**Fix**: Add the interface to the `extends` list, or remove or correct the annotation.
+
+---
+
 ## Plugin-Specific
 
 ### PhanUnreferencedPublicMethod
