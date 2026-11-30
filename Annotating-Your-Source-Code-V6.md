@@ -426,7 +426,7 @@ Phan reads the following spellings that are common in code annotated for PHPStan
 | `key-of<Foo::MAP>` | `int\|string` |
 | `list{int, string}`, `non-empty-list{int}`, `non-empty-array{id: int}` | `array{0:int,1:string}`, `array{0:int}`, `array{id:int}` |
 | `array{files ?: list<string>}` (a space before the `?`) | `array{files?:list<string>}` |
-| `name: string, // a comment` in a type on several lines (`//` comments, not `#`; also with an `@` in the comment) | the comment is ignored |
+| `name: string, // a comment` in a type on several lines (`//` at the start of a line or after a space or punctuation; not `#`, and not `//` directly after a word, as in the key `a//b`; also with an `@` in the comment) | the comment is ignored |
 | `__benevolent<int\|false>` | `int\|false` |
 | `pure-callable(int): string`, `pure-Closure(int): string` | `callable(int):string`, `Closure(int):string` |
 | `view-string`, `html-escaped-string`, `uppercase-string`, `literal-int`, `open-resource`, `non-empty-uppercase-string`, ... (any other name with a `-`) | `string`, `string`, `string`, `int`, `resource`, `non-empty-string`, ... |
