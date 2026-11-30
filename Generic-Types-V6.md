@@ -634,7 +634,8 @@ function users(): BelongsToMany { /* ... */ }
 
 - The default is used for a type argument that is left out: in a type (`Foo<A>`, `Foo`), and in `@extends`, `@implements` and `@use`. `PhanGenericMissingParameters` is not reported for the templates at the end of the list that have a default.
 - For a template of a function or method, the default is used when the arguments that the template is inferred from are left out of the call, or have known types that give the template no type.
-- The default is not used for an argument with an unknown type (the template stays unknown), and not for the templates that `new Foo(...)` infers from the constructor arguments.
+- The default is not used for an argument with an unknown type (the template stays unknown).
+- For `new Foo(...)`, the template types are inferred from the arguments of the constructor. A template type with a default that the constructor's parameters do not use gets the default (`new Box()` is a `Box<int>` for `@template T = int`) and is not reported as `PhanGenericConstructorTypes`.
 - A default can refer to an earlier template: with `@template T` and `@template U = T`, `U` is the type inferred for `T` when nothing else gives it a type.
 - An interface or trait with defaults that is implemented or used without `@implements`/`@use` gives its members the defaults instead of the raw template names.
 
