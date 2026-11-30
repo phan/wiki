@@ -104,7 +104,9 @@ The rules:
 - **Before an assignment** (`$x = ...;`, `$a = $b = ...;`, `[$a, $b] = ...;` / `list()`, `$x .= ...;`, `static $a = null, $b = null;`, `global $a, $b;`), the type is used for the assigned variable *after* the assignment. For a `static`/`global` list, a tag applies after the declaration of its variable in that list (also when the variable already exists), and not to a separate later `static` or `global` statement. A `[` or `list(` on its own line before the elements is fine. A nameless `/** @var T */` before `$x = ...;` applies to `$x`, but not to `[$a, $b] = ...;`.
 - **Before a `foreach`**, the types of the key and value variables (also destructured ones) are used in the loop body.
 - **Before any other statement** (`return`, `echo`, `if`, a call, ...), the named variable gets the type *before* the statement. A nameless `/** @var T */` before `return $x;` applies to `$x`.
-- **Several tags** in one comment, and several doc comments before one statement, are all used. For one variable, `@phan-var` takes precedence over `@phpstan-var` and `@psalm-var`, which take precedence over `@var`.
+- **Several tags** in one comment, and several doc comments before one statement, are all used. For one variable, `@phan-var` takes precedence over `@phpstan-var` and `@psalm-var`, which take precedence over `@var`. At the same precedence, a tag that names the variable wins over a nameless tag, and otherwise the last tag wins.
+- **`global $x;`:** an annotation before `global $x;` types that alias of the global for the rest of the function (or file). It doesn't change the type of the global that other functions and files see; later assignments to the alias still update the global as usual.
+- Tags for an array element or a property (`@var int $items[0]`, `@var Foo $obj->prop`) are not read.
 - **The annotated type replaces the inferred type**, as `'@phan-var T $x';` does. A wrong annotation is not checked against the inferred type; Phan uses it, and problems show up where the variable is used.
 - **Undefined variables:** in a function, a tag for a variable that is not defined is ignored. In the global scope it defines the variable, for templates: `<?php /** @var \App\Model\User $user */ ?>`.
 - **`$this` and other variables in the global scope:** in the global scope of a file (a template that is included from a method), `/** @var \Illuminate\View\View $this */` defines `$this`, so later uses of `$this` in that file are not reported as `PhanUndeclaredThis`. In a function, a static method or a static closure the tag never creates `$this`; where `$this` exists (an instance method, or a closure that is not static), the tag refines it like any other variable. In the global scope, every variable that an annotation sets is local to the file: another file never sees it, whatever order the files are analyzed in. Plain assignments in the global scope are still shared between files, as before.
@@ -115,6 +117,7 @@ Not read:
 
 - a doc comment that doesn't begin its line (`$a = 1; /** @var int $b */ $b = f();`, or `if ($c) { /** @var T $x */ ... }` on one line);
 - a doc comment before the body of a statement without braces;
+- a doc comment before a statement without code, such as `'marker';` or `;` (the comment is used up by that statement, so a later statement on the same line doesn't get it);
 - a nameless `@var` before anything other than `$x = ...;` or `return $x;`;
 - a doc comment before a declaration (function, class, property, constant): those are the declaration's doc comment, as before.
 
