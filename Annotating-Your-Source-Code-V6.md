@@ -419,6 +419,22 @@ Phan reads the following spellings that are common in code annotated for PHPStan
 | `number` | `int\|float` |
 | `numeric` | `int\|float\|string` |
 | `Foo::BAR`, `self::BAR\|self::BAZ`, `Foo::TYPE_*` (the value of a class constant) | `mixed` |
+| `int<1, 10>`, `int<-5, -1>` | `int-range<1, 10>`, `int-range<-5, -1>` |
+| `int<0, max>`, `int<1, max>`, `int<min, -1>`, `int<min, 0>` | `0\|positive-int`, `positive-int`, `negative-int`, `0\|negative-int` (other ranges with `min` or `max`: `int`) |
+| `int-mask<1, 2, 4>` | `0\|1\|2\|3\|4\|5\|6\|7` (`int` with more than 32 combinations or flags that are not literal ints) |
+| `int-mask-of<Foo::FLAG_*>` | `int` |
+| `key-of<Foo::MAP>` | `int\|string` |
+| `list{int, string}`, `non-empty-list{int}`, `non-empty-array{id: int}` | `array{0:int,1:string}`, `array{0:int}`, `array{id:int}` |
+| `array{files ?: list<string>}` (a space before the `?`) | `array{files?:list<string>}` |
+| `name: string, // a comment` in an array shape on several lines | the comment is ignored |
+| `__benevolent<int\|false>` | `int\|false` |
+| `pure-callable(int): string`, `pure-Closure(int): string` | `callable(int):string`, `Closure(int):string` |
+| `view-string`, `html-escaped-string`, `uppercase-string`, `literal-int`, `open-resource`, `non-empty-uppercase-string`, ... (any other name with a `-`) | `string`, `string`, `string`, `int`, `resource`, `non-empty-string`, ... |
+| `class-string-map<T, T>`, `properties-of<Foo>` | `array` |
+| `model-property<Foo>` (Larastan) | `string` |
+| `stringable-object` | `Stringable` |
+
+A type with a `-` in its name that Phan has no type of its own for is never read as a class (a class name cannot contain `-`). It is read as the type that the last part of its name names (`view-string<Foo>` is a `string`, `literal-int` an `int`), with `non-empty-` and `non-falsy-` kept for strings, arrays and lists, or as `mixed` if the last part is not a type. Its type arguments are not used. Phan reads these as wider types, so an assertion that a value is *not* of such a type (`@phpstan-assert !view-string $x`) is ignored.
 
 Phan has no type for an array shape that can have other keys. It is read as the array shape or any array: the fields that are listed have their types, and another offset is not reported as invalid, but a value that is not of the array shape is accepted as well. `number` and `numeric` are only read in lower case (`Number` is a class).
 
@@ -1006,6 +1022,8 @@ function setOpacity($percentage) {
 ```
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQD0BU9oAJ7IAJgIYCcsFtkBLAOwBcBaPEgcwFNgBGAGkYCYA+ZAEnwHtyEZAFkBZISQCu+AEZ0cyABSMK7AJQo0mXAWLkqWWgxYBmRl24ATLAE9kAEVvI+AM2T9BSlWY2oM2PEJSSmp6JgBOAAZI5jZGaIsbOlxNDBw6MkkcEmQAZzIcUhpNWGgXSRIAYzIiAWQXPhx8LDJHMjpFXjEIZh5rG17uJNw1ZABvFGQp9MzsvLBC8hdFACIAUkiAFksKDbYdvcsVweGcQY9xQf61AG5oAF9oMsbm1paO9l62AFYvyLZNrdkLBYMgAPIAaWeTRabQ+Ji+v2QbH+gJuwNBAAUIIZkPIcI0AFzIRgmYi5ZySMi5IiWOjIUL0lTsJ4IJB+bSBPQhQxhGLxSIWMDySp0chYeglMoVaq1HK5DJg7CVIhkGydYU4UXi+ijCZTKYgnia7VkCX0ogUmiSHTkOh0SzIMh8ZByZCRVTRB5AA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
+
+Since Phan 6.1.0, `int<1, 12>` (the syntax of PHPStan and Psalm) is the same as `int-range<1, 12>`. A value of a range can be used where an `int`, a `float`, or an int type that contains the whole range (such as `positive-int` for `int<1, 12>`) is expected. An `int` can be passed where a range is expected: as for a literal int type, only a value that is known (a literal such as `13`) is checked against the range.
 
 ### positive-int and negative-int
 
