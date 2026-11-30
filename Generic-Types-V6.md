@@ -1753,7 +1753,7 @@ $names = array_map(fn(User $u) => $u->name, $users);
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQD0BU8AEABAbgQwE5O1jAnsAKoDOAplgHxIAkArhVqUvLNA0ywLxIDaAO3IB3JGUoAKAOQBBADYBLAMbkpASgA0SIaPFZpAIQD2AI3UBdANwcBGALbkeuLPgIB9OxjASAZgIl6dPRqSNw0DAC0VLYOWpyUpGrWsLBIAAoQGAJIANYCRsIstDGOSAoseITApAAuWAoCAOY0EUg1BGDkSGBYjpRo5AAmAIRAA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
 
-This section covers the most commonly used generic built-in types. For a complete list, see the stub files in `.phan/internal_stubs/`.
+This section covers the most commonly used generic built-in types. For a complete list, see the stub files in [`internal/stubs/`](https://github.com/phan/phan/tree/v6/internal/stubs) in the Phan repository.
 
 ### SplObjectStorage
 

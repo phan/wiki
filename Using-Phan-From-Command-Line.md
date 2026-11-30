@@ -369,7 +369,7 @@ Related flags for non-interactive initialization:
 
 | Flag | Description |
 |------|-------------|
-| `--init-level <1-5>` | Strictness level: 1 = most lenient, 5 = strictest. Default: 3 |
+| `--init-level <1-5>` | Strictness level: 1 = strictest, 5 = least strict. Default: 3 |
 | `--init-analyze-dir <DIR>` | Directory to analyze (in addition to those from `composer.json`) |
 | `--init-analyze-file <FILE>` | Individual file to analyze |
 | `--init-no-composer` | Don't use `composer.json` to detect directories |
