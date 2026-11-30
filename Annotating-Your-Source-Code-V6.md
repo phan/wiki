@@ -1687,6 +1687,13 @@ class Model {
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQD0BU9oAJ7IAIFsCWAPbAdsgEICu2ANgCYCmATivLNAMYUCGAzp8gLID2tCsgDeKZBNKcayABJcylWnQDc0cRNixkABQjsipAss4AXA1R4ChyfT0XV6yTDVMRBnaAF8gA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
 
+Only the public methods and properties of the mixin class are added. Since Phan 6.1.0:
+
+- A method or property that the class declares or inherits always takes precedence over a member of the same name from a `@mixin`, whichever is read first. A trait with `@mixin Base` that is used by a subclass of `Base` does not change the inherited methods of `Base` (a `: static` return type stays `static`).
+- The type arguments of a generic mixin are used: with `@template TRelated` and `@mixin Builder<TRelated>` on a class `HasMany`, a method of `Builder` that returns its template type returns the type argument of `HasMany` (`Product` for `HasMany<Product>`). A generic mixin without type arguments gives `mixed` for its template types.
+- `static` in the return type of a mixin's method is the class that has the `@mixin` (a fluent `where()` keeps the relation). `static` in a parameter type of a mixin's method is the mixin class.
+- `@mixin` on an interface describes values that have the interface as their type: `$value->method()` is resolved with the mixin for a `$value` of the interface type. The methods are not requirements for the classes that implement the interface, and they are not added to those classes: a class gets them when it extends the mixin class, declares them, or has `__call()`. Before, the methods were added to the interface as abstract methods, which hid the real methods of the implementing classes (`PhanAbstractStaticMethodCall` for `Model::query()`, wrong return types for overrides).
+
 ### @require-extends, @require-implements
 
 When used on a trait, indicate that it must only be used on classes that extend the named class, or implement the named interface.
