@@ -73,8 +73,55 @@ function processData() {
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQBmCuA7AxgFwJYHtEAIwCdNkBTAZ1IBEBDVKgCgEocBvaHdnAEnzPgBtUOALw5YxVMggBhTAFswfYgA9qtRgG42HAOQABSFUQBaAG5V8Oc-ioBPYOkSoANAFVSxfAD4uPUv1Tamhw4APQhOAAKEIY4iJgA7jgA1nHxpD68Ajjo6Va29o6u7l7QWuywmDxUkjh03JmCVOmc6AAmwt6c8MVMrMHBxJKYOABELa0AXCxdxUaeAObiAHJUssSMAL4AOogjQRwbpcFhOG7EOPrRxmb4RhX4JDiow8hVqOc36FQARorZsNlBK1MGRENpBMocqgyjg9AZruY7pVHg5BJxkJgkO98IEYejMY4PMIcAAGTQwk4ACQ8xGByBwpBsjioSksfFIw3ilSSpBhfChdVItFQ3ScXFaNCoTBEYgkEAASmQwNh3BoYcANdoIpSAIJLbQwy6GUzmHDfTCYPhcIU0bqG+Emix5GzMNoTVFORCrYgTIX4BzzDbiyUw7V6zQbIA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
 
-A doc comment above a statement (`/** @var User[] $result */`) is not part of what php-ast gives Phan, so Phan does not use its type for the variable.
-Since Phan 6.1.0, the class names in such a comment do count as a use of their `use` statement, so that `PhanUnreferencedUseNormal` is not reported for an import that only a comment like this refers to.
+### Inline @var on Statements (Phan 6.1.0+)
+
+Phan reads `/** @var T $x */` doc comments placed before a statement in a function body or in the global scope, as PHPStan and Psalm do. `@phan-var`, `@phpstan-var` and `@psalm-var` are read too.
+
+```php
+function render(Repository $repo): void {
+    /** @var MarkdownFile[] $files */
+    $files = $repo->findFilesByType('md');   // declared to return File[]
+    foreach ($files as $file) {
+        echo $file->content;                 // $file is MarkdownFile
+    }
+
+    /** @var HtmlFile $page */
+    foreach ($repo->all() as $page) {        // the loop variable is HtmlFile in the body
+        echo $page->html;
+    }
+
+    /** @var list<string> */
+    $names = array_map(fn($f) => $f->name, $files);   // nameless: applies to $names
+
+    $config = $repo->config();
+    /** @var array{debug: bool} $config */
+    if ($config['debug']) { /* ... */ }       // set before the statement
+}
+```
+
+The rules:
+
+- **Before an assignment** (`$x = ...;`, `$a = $b = ...;`, `[$a, $b] = ...;` / `list()`, `$x .= ...;`, `static $x;`, `global $x;`), the type is used for the assigned variable *after* the assignment. A nameless `/** @var T */` before `$x = ...;` applies to `$x`.
+- **Before a `foreach`**, the types of the key and value variables (also destructured ones) are used in the loop body.
+- **Before any other statement** (`return`, `echo`, `if`, a call, ...), the named variable gets the type *before* the statement. A nameless `/** @var T */` before `return $x;` applies to `$x`.
+- **Several tags** in one comment, and several doc comments before one statement, are all used. For one variable, `@phan-var` takes precedence over `@phpstan-var` and `@psalm-var`, which take precedence over `@var`.
+- **The annotated type replaces the inferred type**, as `'@phan-var T $x';` does. A wrong annotation is not checked against the inferred type; Phan uses it, and problems show up where the variable is used.
+- **Undefined variables:** in a function, a tag for a variable that is not defined is ignored. In the global scope it defines the variable, for templates: `<?php /** @var \App\Model\User $user */ ?>`.
+- **Unreadable types:** a type that Phan can't read completely (conditional types, `int-mask-of<...>`, the reversed `@var $x T`) is ignored.
+- PHP attaches such a doc comment to the next closure or arrow function. Phan doesn't read its `@var` tags as tags of the closure.
+
+Not read:
+
+- a doc comment that doesn't begin its line (`$a = 1; /** @var int $b */ $b = f();`, or `if ($c) { /** @var T $x */ ... }` on one line);
+- a doc comment before the body of a statement without braces;
+- a nameless `@var` before anything other than `$x = ...;` or `return $x;`;
+- a doc comment before a declaration (function, class, property, constant): those are the declaration's doc comment, as before.
+
+To turn this off, set [`enable_inline_var_comments`](Phan-Config-Settings#enable_inline_var_comments) to `false`.
+
+The string-literal form `'@phan-var T $x';` still works. It is placed *after* the statement and applies wherever it is written. `'@phan-var-force T $x';` creates a variable that doesn't exist. Use the string form when the code must not depend on this setting, or to annotate a variable in the middle of a statement list without a statement to attach to.
+
+The class names in such a comment also count as a use of their `use` statement, so that `PhanUnreferencedUseNormal` is not reported for an import that only a comment like this refers to.
 
 ### Parameter Annotations (@param)
 

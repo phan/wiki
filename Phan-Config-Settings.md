@@ -397,6 +397,22 @@ NOTE: THIS IS EXPERIMENTAL, and the implementation may change.
 
 (Default: `false`)
 
+## enable_inline_var_comments
+
+If true (the default), Phan reads `/** @var T $x */` doc comments
+(and `@phan-var`, `@phpstan-var`, `@psalm-var`) that are placed before a statement inside a function body or in the global scope,
+as PHPStan and Psalm do. php-ast does not attach these doc comments to the AST, so Phan finds them in the file contents.
+
+- Before an assignment (`$x = ...;`, `[$a, $b] = ...;`, `static $x;`, `global $x;`), the type is used for the assigned variable after the assignment.
+  A nameless `/** @var T */` before `$x = ...;` applies to `$x`.
+- Before a `foreach`, the types of the key and value variables are used inside of the loop.
+- Before any other statement, the type of the named variable is set before the statement.
+  A nameless `/** @var T */` before `return $x;` applies to `$x`.
+
+Like `'@phan-var T $x';`, the annotated type replaces the inferred type of the variable.
+
+(Default: `true`)
+
 ## enable_extended_internal_return_type_plugins
 
 Set this to true to enable the plugins that Phan uses to infer more accurate return types of `implode`, `json_decode`, and many other functions.
