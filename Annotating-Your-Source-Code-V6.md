@@ -434,7 +434,7 @@ Phan reads the following spellings that are common in code annotated for PHPStan
 | `model-property<Foo>` (Larastan) | `string` |
 | `stringable-object` | `Stringable` |
 
-A type with a `-` in its name that Phan has no type of its own for is never read as a class (a class name cannot contain `-`). It is read as the type that the last part of its name names (`view-string<Foo>` is a `string`, `literal-int` an `int`), with `non-empty-` and `non-falsy-` kept for strings, arrays and lists, or as `mixed` if the last part is not a type. Its type arguments are not used. Phan reads these as wider types, so an assertion that a value is *not* of such a type (`@phpstan-assert !view-string $x`) is ignored.
+A type with a `-` in its name that Phan has no type of its own for is never read as a class (a class name cannot contain `-`). It is read as the type that the last part of its name names (`view-string<Foo>` is a `string`, `literal-int` an `int`), with `non-empty-` and `non-falsy-` kept for strings, arrays and lists, or as `mixed` if the last part is not a type. Its type arguments are not used. Phan reads these as wider types, so an assertion that a value is *not* of such a type (`@phpstan-assert !view-string $x`) is ignored. A name that is close to a type that Phan knows (`non-emtpy-string`, `postive-int`) is reported as `PhanCommentUnknownPseudoType`.
 
 Phan has no type for an array shape that can have other keys. It is read as the array shape or any array: the fields that are listed have their types, and another offset is not reported as invalid, but a value that is not of the array shape is accepted as well. `number` and `numeric` are only read in lower case (`Number` is a class).
 

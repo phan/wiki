@@ -354,7 +354,7 @@ if (some_condition()) {
 echo $result;  // OK
 ```
 
-**Loops:** in a loop, a variable that the loop body assigns (with `=`, `=&`, `??=`, `list()`, `foreach`, `catch`, `static` or `global`) may already be set by an earlier iteration. Reading it before the assignment in the body (e.g. in another `case` of a state machine's `switch`) is not reported, and its type is unknown. It is still `PhanUndeclaredVariable` if no path through the body that reaches the next iteration assigns it (e.g. it is only assigned before `return` or `break`, or the loop body always ends with `break`, `return`, `throw`, `exit`, `continue 2` or a call of a function that never returns, or it is `unset()` before the end of the body), and `PhanPossiblyUndeclaredVariable` when it is read after the loop or after a conditional assignment in the same iteration. This also applies to `$x['k']`, `$x->prop`, `compact('x')` and `use ($x)`. In the global scope with `ignore_undeclared_variables_in_global_scope`, and for `$x ?? $default` in the global scope, such reads are not reported.
+**Loops:** in a loop, a variable that the loop body assigns (with `=`, `=&`, `??=`, `list()`, `foreach`, `catch`, `static` or `global`) may already be set by an earlier iteration. Reading it before the assignment in the body (e.g. in another `case` of a state machine's `switch`) is not reported, and its type is unknown. It is still `PhanUndeclaredVariable` if no path through the body that reaches the next iteration assigns it (e.g. it is only assigned before `return` or `break`, or the loop body always ends with `break`, `return`, `throw`, `exit`, `continue 2` or a call of a function that never returns, or it is `unset()` before the end of the body), and `PhanPossiblyUndeclaredVariable` when it is read after the loop or after a conditional assignment in the same iteration. A `continue` reaches the next iteration of the loop that it targets; `break` (with any number) does not, and neither does the end of the body of a loop whose condition is always false (`do { ... } while (false);`). `break` and `continue` count a `switch` as PHP does. This also applies to `$x['k']`, `$x->prop`, `compact('x')`, `use ($x)` and arrow functions. In the global scope with `ignore_undeclared_variables_in_global_scope`, and for `$x ?? $default` in the global scope, such reads are not reported.
 
 ### PhanPossiblyUndeclaredVariable
 
@@ -1527,6 +1527,16 @@ interface Collection extends Readable {}
 **Fix**: Add the interface to the `extends` list, or remove or correct the annotation.
 
 ---
+
+### PhanCommentUnknownPseudoType
+
+Unknown type {TYPE} in a doc comment: treating it as {TYPE} (did you mean {TYPE})
+
+A type name with a `-` that is not a type Phan reads (Phan's own types and the PHPStan, Psalm and Larastan types it reads as wider types, such as `view-string` or `literal-int`) but that is close to one, probably a typo: `non-emtpy-string`, `postive-int`, `clas-string<Foo>`, `non-empty-lsit<int>`. Phan still reads it as the type its last part names (or `mixed`), so analysis continues, but checks such as non-emptiness are lost. A name that is not close to any known type (such as a type of another tool) is not reported.
+
+```php
+/** @param non-emtpy-string $name */   // Unknown type non-emtpy-string in a doc comment: treating it as string (did you mean non-empty-string)
+```
 
 ## Plugin-Specific
 
