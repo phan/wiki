@@ -185,6 +185,13 @@ The `--init-level` parameter controls strictness:
 - `--init-level=3`: Recommended starting point (good balance)
 - `--init-level=5`: Lenient analysis (minimal issues reported)
 
+For a project without `composer.json`, `--init` analyzes the usual source directories (`src`, `lib`, `app`, `includes`, `public`), or else the current directory. If the directories it lists contain PHP files with the extensions `.inc`, `.module`, `.install`, `.profile`, `.theme` or `.engine` (as in Drupal 7 and Backdrop), it adds those extensions to `analyzed_file_extensions` (spelled as in the file names, since the comparison is case-sensitive) and prints what it found. Templates (`.phtml`) and tests are not added. For such projects, also review:
+- `exclude_file_regex` for templates, tests and examples (the regex is also matched against directory paths with a trailing `/`, and a matching directory is skipped entirely);
+- `exclude_analysis_directory_list` for third-party code copied into the project;
+- `minimum_target_php_version` and `target_php_version`, which Phan cannot infer without `composer.json`.
+
+Phan warns on stderr about settings in `.phan/config.php` that it does not know (typos, and settings removed from Phan such as `backward_compatibility_checks`); `skip_unknown_config_settings_warning` hides these warnings.
+
 You may need to manually add some indirect third-party dependencies to `directory_list`.
 
 ### Configuration References

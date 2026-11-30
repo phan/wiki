@@ -375,6 +375,8 @@ Related flags for non-interactive initialization:
 | `--init-no-composer` | Don't use `composer.json` to detect directories |
 | `--init-overwrite` | Overwrite an existing `.phan/config.php` |
 
+If the analyzed directories contain PHP files with the extensions `.inc`, `.module`, `.install`, `.profile`, `.theme` or `.engine`, `--init` adds them to `analyzed_file_extensions`.
+
 Example for a project without Composer:
 
 ```bash
