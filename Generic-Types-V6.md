@@ -2140,6 +2140,10 @@ class GoodPair implements Pair {}
 
 Phan will emit warnings for mismatched parameter counts.
 
+### Template Bounds That Refer to Other Templates
+
+A template type that is not used in the parameters can be inferred through the bound of another template type that is: with `@template T of Node`, `@template TList of array<T>`, `@param TList $list` and `@return Generator<T>`, passing a `Leaf[]` makes `T` `Leaf`. A template type whose bound includes `null` (`@template T of array|null`) can be passed to a parameter that does not accept `null`, since Phan cannot remove `null` from the template type after a null check; `?T` is still checked.
+
 ### Template Bound Inheritance
 
 Child class templates do **not** automatically inherit bounds from parent templates:

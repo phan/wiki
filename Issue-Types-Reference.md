@@ -354,6 +354,8 @@ if (some_condition()) {
 echo $result;  // OK
 ```
 
+**Loops:** in a loop, a variable that the loop body assigns (with `=`, `=&`, `??=`, `list()`, `foreach`, `catch`, `static` or `global`) may already be set by an earlier iteration. Reading it before the assignment in the body (e.g. in another `case` of a state machine's `switch`) is not reported, and its type is unknown. It is still `PhanUndeclaredVariable` if no path through the body that reaches the next iteration assigns it (e.g. it is only assigned before `return` or `break`, or is `unset()` before the end of the body), and `PhanPossiblyUndeclaredVariable` when it is read after the loop or after a conditional assignment in the same iteration.
+
 ### PhanPossiblyUndeclaredVariable
 
 A variable might not be defined in some code paths.
