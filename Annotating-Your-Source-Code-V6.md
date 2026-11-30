@@ -212,6 +212,10 @@ class User {
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQD0BU9oAJ7IAJgE4HswFMsAXAT2QGcisBLAOwHNkASWgQwFt8U1NcDiydIs1b0uqDNjyFSAWiz5WAEwpU6jJtRUAlRUtk5aAGzJT+pbpL4ySsgO40i+VTQbMwrcuTs4sKgOqO+AbGptYC3LDQAMZGnuTIAKrkhMgA3ijIWdjUAG6sTsxKBazIALzIANoAugDc0JnZAK4ARkbU0cgAZk200UTUhsgA+sNiRAAUTADW+CQAlOmNWSsKRE1YtMxEENTksgB8xUSslTNz1cggIMi0TUZG9SvIAL4Nz2Ct7Z09fQNDoxSk3OJAANMx8kYmvhFhlns8mDs9odjqcQZcKkxIdCnis3i8gA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
 
+**Real properties and `@property` annotations.** A `@property`, `@property-read` or `@property-write` annotation documents access through `__get()`/`__set()`. When the class declares a real `private` or `protected` property of the same name, Phan uses the real property where it is accessible: inside the class, and inside subclasses for a `protected` property. There it has its declared type, and `@property-read`/`@property-write` do not restrict writes or reads. Outside those scopes the annotation applies: reads have the documented type, and writing a `@property-read` property is `PhanAccessReadOnlyMagicProperty`. This also holds when the annotation is on a parent class of the class that declares the property.
+
+A `@property` annotation on a subclass for a property that it *inherits* (for example to narrow its type) replaces the inherited property, so the annotated type is used everywhere. Where the inherited property is accessible it can still be written even if it is annotated `@property-read` (and read even if `@property-write`). An annotation for a `public` or `static` real property replaces it as before.
+
 ---
 
 ## Union Type Syntax
