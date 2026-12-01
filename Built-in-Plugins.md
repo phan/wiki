@@ -134,6 +134,13 @@ What it does:
 - **Container and helpers.** `app('cache')`, `resolve('config')`, `App::make('cache')` and `App::makeWith('cache', [...])` with one of the framework's container keys (read from `Application::registerCoreContainerAliases()`) are the bound class. `App::make(Foo::class)` is `Foo` (the facade declares `object|mixed`). `now()` and `today()` are `Illuminate\Support\Carbon`.
 - **Assertions.** After `abort_unless($cond, ...)` and `throw_unless($cond, ...)`, `$cond` is truthy; after `abort_if($cond, ...)` and `throw_if($cond, ...)`, it is falsey.
 
+When it does not guess:
+
+- The framework's base configuration is only used for the standard Laravel 11+ bootstrap (`bootstrap/app.php` calls `Application::configure()`) and when no class of the application extends the container.
+- A config file that exists but cannot be read statically gives nothing; it is never replaced by the base configuration. `return require __DIR__ . '/other.php';` is followed (the other file is parsed, not run) when the path is a literal inside the project.
+- If the application extends `Illuminate\Foundation\Application` or `Illuminate\Container\Container`, `app('config')` and the other core keys keep their declared types. A service provider that rebinds a core key is not detected.
+- A literal argument is only used when every possible value of the argument is a literal string or null: `app($flag ? 'cache' : null)` is `CacheManager|Application`, and `app($key)` with an unknown string keeps the declared type.
+
 What it does not do (yet): Eloquent (static calls on models such as `User::find()`, relation properties, scopes, attribute columns), real-time facades (`Facades\App\Foo`), the container's array access (`$this->app['config']`), keys that service providers bind, and dead code detection for controllers, commands, jobs and the other classes that Laravel calls.
 
 Set `PHAN_DEBUG_LARAVEL_PLUGIN=1` to print what the plugin read and which aliases it skipped.
