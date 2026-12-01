@@ -375,6 +375,43 @@ Related flags for non-interactive initialization:
 | `--init-no-composer` | Don't use `composer.json` to detect directories |
 | `--init-overwrite` | Overwrite an existing `.phan/config.php` |
 
+#### What `--init` generates (Phan 6.1.0+)
+
+Run `phan --init` (or `vendor/bin/phan --init`) in the root of the project. It writes `.phan/config.php` and prints what it found:
+
+```
+$ vendor/bin/phan --init
+Found laravel/framework in the "require" section of composer.json; adding LaravelPlugin to plugins
+Successfully initialized '/path/to/project/.phan/config.php'
+Summary:
+- First-party code (analyzed): 5 directories and 2 files with 1,276 PHP files
+- Composer packages (parsed, not analyzed): 183 (43 required directly, 140 indirectly); 45 only needed by require-dev are left out
+- Plugins: AlwaysReturnPlugin, PregRegexCheckerPlugin, UnreachableCodePlugin, LaravelPlugin (LaravelPlugin because laravel/framework is required)
+- PHP versions: minimum_target_php_version 8.3, target_php_version 8.5
+Next: run 'vendor/bin/phan' in this directory (...)
+```
+
+`phan --init` reads `composer.json`, `vendor/composer/installed.json` and the directory tree. It never runs code of the project and doesn't invoke `composer`; run `composer install` first so that the dependencies are there (without a vendor directory, it warns and lists no packages).
+
+What it puts in the config:
+
+- **`directory_list` / `file_list`, first-party code** (analyzed):
+  - the `autoload` paths of composer.json (`psr-4`, `psr-0`, `classmap`, `files`), and the files that a file of `autoload.files` includes with a path known without running it (`require __DIR__ . '/helpers.php'`), or the directory of a `glob(__DIR__ . '/helpers/*.php')` whose files it includes;
+  - packages installed from a path repository inside the project (e.g. Drupal's `core/`);
+  - Laravel (`laravel/framework` in `require`): `config/`, `routes/`, `bootstrap/` (without `bootstrap/cache/`), `database/`, `artisan`, `public/index.php`; Symfony (`symfony/framework-bundle`): `config/`, `migrations/`, `public/index.php`, `bin/console`; and the PHP scripts of composer.json's `bin`;
+  - when composer.json has no `autoload` paths that exist, when there is no composer.json, or when the `autoload` paths have less than two thirds of the PHP files of an application (not a `"type": "library"`), the **top-level directories with PHP files** and the PHP files at the top level, except for tests, `vendor-bin`, `build`, `doc(s)`, generated files (`cache`, `log(s)`, `storage`, `temp`, `tmp`, `var`) and translations/resources (`lang`, `language(s)`, `locale(s)`, `resources`, `translations`, `i18n`).
+- **`directory_list` / `file_list`, Composer packages** (parsed, so that their classes and functions are known; `vendor/` is in `exclude_analysis_directory_list`): the packages that the project needs outside of development, i.e. what `require` needs, transitively (from `installed.json`). Packages that only `require-dev` needs (PHPUnit, PHPStan, Rector, ...) are left out, except those whose namespaces the analyzed code uses. Each package's autoload directories and files are listed.
+- **`exclude_file_regex`**: the tests of the packages (`vendor/*/tests/`), the project's tests (directories named `tests`/`Tests`, `test`/`spec` directories with test files, `autoload-dev` directories about tests), the patterns of `exclude-from-classmap`, `*.tpl.php` templates and `bootstrap/cache/`. Each part is on its own line, with a comment. A directory that `autoload` maps is never excluded. To analyze the tests, remove their part and add the packages they need (e.g. `vendor/phpunit/phpunit/src`) to `directory_list`.
+- **`exclude_analysis_directory_list`**: the vendor directory, and copies of other projects inside the project's directories: nested Composer `vendor` directories, `3rdparty`/`third_party`, directories with the composer.json of another vendor's package, directories listed in Moodle's `thirdpartylibs.xml`, well-known libraries (e.g. `lib/tcpdf`, `tools/smarty`), and directories with a license file and a README in `lib`/`libs`/`libraries`/`tools`/`ext`/`external`/`contrib`. `phan --init` prints what it classified this way; move entries if they are wrong.
+- **`minimum_target_php_version` / `target_php_version`**: the oldest version that composer.json's `"php"` requirement allows, and the newest one up to the PHP version that runs `phan --init`.
+- **`analyzed_file_extensions`**: `php`, plus `inc`, `module`, `install`, `profile`, `theme`, `engine` and `phtml` if the analyzed directories have PHP files with these extensions.
+- **`plugins`** depend on `--init-level`; `LaravelPlugin` is added for Laravel applications.
+- **`processes`**: 4 for 1,000 or more PHP files, otherwise 1.
+
+Options (see `phan --extended-help`): `--init-level=1..5` (strictest to weakest), `--init-analyze-dir=dir` and `--init-analyze-file=file` (added to what is found; with `--init-analyze-dir`, no directories are discovered), `--init-no-composer` (don't use composer.json's autoload or the packages; the top-level directories are used, and the `"php"` requirement is still read), `--init-overwrite`.
+
+The generated file is a starting point: look at the comments in it, then run Phan and see [[Tutorial for Analyzing a Large Sloppy Code Base]].
+
 If the analyzed directories contain PHP files with the extensions `.inc`, `.module`, `.install`, `.profile`, `.theme` or `.engine`, `--init` adds them to `analyzed_file_extensions`.
 
 Example for a project without Composer:

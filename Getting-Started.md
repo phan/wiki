@@ -192,7 +192,7 @@ For a project without `composer.json`, `--init` analyzes the usual source direct
 
 Phan warns on stderr about settings in `.phan/config.php` that it does not know (typos, and settings removed from Phan such as `backward_compatibility_checks`); `skip_unknown_config_settings_warning` hides these warnings.
 
-You may need to manually add some indirect third-party dependencies to `directory_list`.
+Since Phan 6.1.0, `--init` lists the packages your code needs (also indirect ones), the files of `autoload.files`, and the directories of Laravel and Symfony applications that Composer does not autoload, and it leaves out test code; see [What `--init` generates](Using-Phan-From-Command-Line#what---init-generates-phan-610). With an older Phan, you may need to add indirect third-party dependencies to `directory_list` yourself.
 
 ### Configuration References
 
