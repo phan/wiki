@@ -1340,6 +1340,17 @@ $name = $user->getName(); // Phan knows this returns string
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQD0BU9oAJ7IAIFsCmAXCA9gCbIDOuATgJYB2A5snXgHICGOAFAJTIDieyfNmQBXUtgoByUshrtsKNFjyESANwJUS43G07lq9ZABI5OHgGUBQ0eKkyzC1Bhz5iZXK1xUAxsgCqdsg+FNhe2BysFBSsAJ4mRF6sPADCoeHIrLLYAO62EoouKu60uAA+NCIANlXIAGa0RACSRABCsQCimKxUVRwGtAzG2N29XIqw0D5VrKQygRLIAN4oyGtg1GoZxl6UVABGIrjYMgC8yADaALoA3NCr6yL7Vb71IjQ+3gQ0yAD6vz5WDUOMZXKoADQmKJ0Ug8FZrBEI2CwZAAWVYdFeYPcEFYNCIL3oD2QAF97oiwE8Xn5yF5XnV3p8qN8-gCgVULJ5vD4QdiiJCdhQYXDiYjkchOXS-N1MdLiiRcfjCXRiWSydBjGJFucaLkAnZuHdNXYALQAPh0egiACIAILU7DWrg3ZDigAKiuQAGsaAQcjJ8FQZHzkNgAB5B3CkDWOZDnY0Sc1MXTyQ2ulEevHe33+wQQIPIUK4EQUGgyAb0IA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
 
+Since Phan 6.1.0, a magic method can declare its own template types after its name, as PHPStan and Psalm allow. They are inferred from the arguments of each call:
+
+```php
+/**
+ * @method static T applyFilters<T>(string $filter, T $value, mixed ...$args)
+ * @method T pick<T of Model>(T $value)
+ */
+```
+
+A bound that itself has template arguments (`T of Box<int>`) is not supported and is reported as `PhanUnextractableAnnotation`.
+
 ### Property Hooks (PHP 8.4 / V6)
 
 Document property hooks:
