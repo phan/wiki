@@ -213,7 +213,9 @@ Rules:
 - Implementing/overriding methods without their own `@return` inherit the conditional from the parent (parameters renamed by the child are matched by position).
 - Supported on `@return`, `@psalm-return` and `@phan-return`, on one line or over several lines.
 - Since Phan 6.1.0, `@phpstan-return` is also read when it is a conditional return type that Phan can parse. A conditional `@phpstan-return` that Phan cannot parse is ignored without an issue.
-- Not supported yet: conditions on template type names (`@return (T is int ? ... )`). On `@return`, `@psalm-return` and `@phan-return`, unsupported syntax still emits `PhanUnextractableAnnotation`.
+- Since Phan 6.1.0, the subject can be a template type of the class or of the method instead of a parameter: `@return (T is 'array' ? ArrayNodeDefinition<$this> : NodeDefinition<$this>)` with `@template T of 'array'|'scalar' = 'array'` (Symfony's `TreeBuilder::getRootNode()`). The template type is taken from the object the method is called on (its template arguments, an `@extends`, or the default of the template type) or inferred from the arguments. Where it is not known, the call gets the union of the branches. A name that is not a template type still emits `PhanUnextractableAnnotation`.
+- Since Phan 6.1.0, a condition can be an enum case or a class constant: `@return ($cap is Cap::Language ? LanguageCapability : LabelCapability)`. An enum case argument (also as the default of the parameter) is compared with the cases of the condition; other arguments are compared with the values of the class constants when those are literals. An argument that is a value of the enum but not a known case (`Cap $c`) gets the union of the branches.
+- On `@return`, `@psalm-return` and `@phan-return`, unsupported syntax still emits `PhanUnextractableAnnotation`.
 - Since Phan 6.1.0, a call does not return when the conditional resolves to `never` for its arguments, as for a function declared to return `never`:
 
   ```php
