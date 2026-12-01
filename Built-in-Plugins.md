@@ -108,6 +108,45 @@ These plugins are broadly useful, low-noise, and safe to enable in most projects
 | `PHPUnitAssertionPlugin` | Marks PHPUnit assertion methods (`assertTrue`, `assertNull`, etc.) as having side effects so Phan doesn't flag them as unused return values | |
 | `PHPUnitNotDeadCodePlugin` | Marks PHPUnit test case classes, test methods (those starting with `test`, or with `@test` or `#[Test]`), data providers (`@dataProvider`, `#[DataProvider]`, `#[DataProviderExternal]`) and hook methods (`@before`, `#[Before]`, `#[AfterClass]`, ...) as referenced | Prevents false positive dead code warnings in PHPUnit tests |
 
+### Framework Support
+
+| Plugin | Description | Notes |
+|--------|-------------|-------|
+| `LaravelPlugin` | Makes Phan understand Laravel's conventions: the global facade aliases (`\DB`, `\Log`, `\Auth`, ...), `auth()` and the user model of `config/auth.php`, the container keys of `app('cache')`/`resolve()`/`App::make()`, `App::make(Foo::class)`, `now()`/`today()`, and the narrowing of `abort_if()`/`abort_unless()`/`throw_if()`/`throw_unless()` | Added by `phan --init` when `composer.json` requires `laravel/framework`. Reads the project statically (never runs it). Does nothing without laravel/framework. No Eloquent support yet |
+
+#### LaravelPlugin
+
+`LaravelPlugin` reads a Laravel application **without running it**: the configuration files and the framework's files are parsed with php-ast, and only literal values are used (strings, numbers, arrays, `Foo::class`, and the default of `env('NAME', <default>)`). The environment and `.env` are never read, and nothing is included or booted.
+
+What it does:
+
+- **Facade aliases.** The global aliases are registered as class aliases before the analysis (whether or not `enable_class_alias_support` is set), so `\DB::table()`, `\Log::info()` and a parameter typed `\Eloquent` are checked against the real classes. They come from:
+  - `Illuminate\Support\Facades\Facade::defaultAliases()` of the installed framework (Laravel 9+),
+  - `'aliases'` in `config/app.php`: a literal array, or `Facade::defaultAliases()->merge([...])->toArray()`. Without that key, the framework's base `config/app.php` is used (Laravel 11+, which has the defaults),
+  - `extra.laravel.aliases` of the installed packages in `vendor/composer/installed.json` (or the `config.vendor-dir` of `composer.json`), except the packages in `extra.laravel.dont-discover` (`*` disables all of them).
+
+  An alias whose name is a declared class, or whose class is not in the code base, is skipped.
+- **`auth()` and the user model.** `auth()` (and `auth(null)`) is `Illuminate\Auth\AuthManager` instead of the `Factory` contract, so `auth()->user()`, `auth()->id()` and `auth()->check()` resolve. The user model is read from `config/auth.php` (merged with the framework's base `config/auth.php` on Laravel 11+): `defaults.guard` → `guards.<guard>.provider` → `providers.<provider>.model`.
+  - `auth()->user()`, `Auth::user()`, `$request->user()` (also of a `FormRequest`): `?<model of the default guard>`.
+  - `$request->user('admin')`: `?<model of the guard 'admin'>`.
+  - `user()` of a guard object (`Auth::guard('admin')->user()`, `auth('admin')->user()`, a `SessionGuard`): the union of the models of all guards (the plugin cannot see which guard the object is).
+  - When a model cannot be read (e.g. `'model' => env('AUTH_MODEL')` without a default, a `database` provider, a class that is not in the code base or does not implement `Authenticatable`), the declared type is kept (`?Authenticatable`, or `mixed` for `Request::user()`).
+- **Container and helpers.** `app('cache')`, `resolve('config')`, `App::make('cache')` and `App::makeWith('cache', [...])` with one of the framework's container keys (read from `Application::registerCoreContainerAliases()`) are the bound class. `App::make(Foo::class)` is `Foo` (the facade declares `object|mixed`). `now()` and `today()` are `Illuminate\Support\Carbon`.
+- **Assertions.** After `abort_unless($cond, ...)` and `throw_unless($cond, ...)`, `$cond` is truthy; after `abort_if($cond, ...)` and `throw_if($cond, ...)`, it is falsey.
+
+What it does not do (yet): Eloquent (static calls on models such as `User::find()`, relation properties, scopes, attribute columns), real-time facades (`Facades\App\Foo`), the container's array access (`$this->app['config']`), keys that service providers bind, and dead code detection for controllers, commands, jobs and the other classes that Laravel calls.
+
+Set `PHAN_DEBUG_LARAVEL_PLUGIN=1` to print what the plugin read and which aliases it skipped.
+
+To enable it in an existing configuration:
+
+```php
+'plugins' => [
+    // ...
+    'LaravelPlugin',
+],
+```
+
 ### Methods & Properties
 
 | Plugin | Description | Notes |
