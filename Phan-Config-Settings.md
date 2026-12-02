@@ -436,6 +436,8 @@ Phan is slightly faster when these are disabled.
 Enable this to enable checks of require/include statements referring to valid paths.
 The settings [`include_paths`](#include_paths) and [`warn_about_relative_include_statement`](#warn_about_relative_include_statement) affect the checks.
 
+Since Phan 6.1.0, an include of a missing file is not reported (`PhanMissingRequireFile`) when it is only reached where the code checked that the same path exists with `file_exists()`, `is_file()` or `is_readable()`, since the file is optional (e.g. `if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) { require $maintenance; }` in Laravel's `public/index.php`). This covers the true branch of `if`/`elseif` and `?:`, the right side of `&&`, and the code after `if (!file_exists($path)) { return; }` (or `continue`, `break`, `throw`, `exit`). The check counts only when Phan resolves its argument to the same path as the include.
+
 (Default: `false`)
 
 ## enable_internal_return_type_plugins
