@@ -467,6 +467,40 @@ function rows(array $row): array {
 - `@phpstan-template` and `@psalm-template` are read like `@template`. If a comment has `@phpstan-template` and one of its `@phpstan-` or `@psalm-` annotations is ignored, none of them is used: they depend on each other. The template type itself is kept if it is also declared with `@template` or `@psalm-template`, or if a plain annotation uses a template type.
 - A conditional `@phpstan-return` is described in [Conditional Return Types](#conditional-return-types-v6).
 - Before Phan 6.1.0, `@psalm-param`, `@psalm-var` and `@psalm-return` were read as another `@param`, `@var` or `@return`, and `@phpstan-` annotations were not read.
+- `@phpstan-param-out` and `@psalm-param-out` are described in [Types of Arguments After a Call](#types-of-arguments-after-a-call-param-out).
+
+### Types of Arguments After a Call (@param-out)
+
+Since Phan 6.1.0, Phan reads `@param-out T $name`, as PHPStan and Psalm do. After a call, the argument of a parameter passed by reference has the type `T`, instead of the type of the parameter and of what the function assigns to it:
+
+```php
+class Preg {
+    /**
+     * @param array<mixed> $matches Set by method
+     * @param-out array<int|string, string> $matches
+     */
+    public static function isMatch(string $pattern, string $subject, ?array &$matches = null): bool {
+        return (bool) preg_match($pattern, $subject, $matches);
+    }
+}
+
+function first_group(string $s): string {
+    if (Preg::isMatch('{a(b)}', $s, $match)) {
+        return $match[1];  // $match is array<int|string,string>, not ?array
+    }
+    return '';
+}
+```
+
+- It applies to the argument of a parameter passed by reference: a variable (also one that the call defines), a property, a static property or an array element (`$values['key']`). A property gets the type in addition to its declared type, as for other references, and `PhanTypeMismatchArgumentPropertyReference` checks the type of `@param-out` (what the function assigns) against the type of the property.
+- It works for calls of functions, static and instance methods, constructors (`new Foo($x, $out)`), closures, first-class callables (`$f = Preg::isMatch(...); $f($re, $s, $m);`) and with named arguments (`matches: $m`). For a variadic parameter (`@param-out int ...$values`), each argument gets the type.
+- The type can use the template types of the function, which are inferred from the arguments of the call (`@template T`, `@param T $value`, `@param-out list<T> $out`), and of the class, from the type of the object (`Box<int>`) or of the class that extends it (`@extends Box<int>`). A template type that is not known for the call is its bound (`@template T of Countable` gives `Countable`); if it has no bound, the annotation is not used for that call. `static` is the class of the object or the class that the method is called on.
+- The parameter keeps the type of `@param` in the body of the function. Phan does not check what the body assigns to the parameter against `@param-out`, and does not check that the type of `@param-out` is compatible with the declared type of the parameter: that type is only checked for the value passed in, and the function can assign any value to the reference.
+- `@phan-param-out` is preferred to `@phpstan-param-out` and `@psalm-param-out`, which are preferred to `@param-out`. An `@param-out`, `@phpstan-param-out` or `@psalm-param-out` whose type Phan cannot read completely (a conditional type such as `($flags is 256 ? A : B)`, or a type alias of `phpstan.neon`) is ignored, and the argument is analyzed as without it. Nothing is reported for it, except `PhanUnextractableAnnotation` and similar issues for `@psalm-param-out`, and for `@phan-param-out`.
+- A method that overrides another one inherits its `@param-out` for a parameter passed by reference that has no `@param-out` of its own (by position, as for `@param`; by name for a constructor with `@inheritDoc`).
+- With `@phan-ignore-reference` on the `@param` of the same parameter, the call does not change the argument; with `@phan-output-reference`, the argument has the type of `@param-out`.
+- `PhanCommentParamOutWithoutRealParam` is reported for an `@param-out` of a parameter that does not exist, and `PhanCommentParamOutOnNonReferenceParam` for one of a parameter that is not passed by reference (it has no effect).
+- A type that is only used in an `@param-out` annotation counts as a use of a `use` statement for it, and a template type of a function that is only used in an `@param-out` type is not reported as `PhanTemplateTypeNotUsedInFunctionReturn`.
 
 ### Advanced Union Type Combinations
 
