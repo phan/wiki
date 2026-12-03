@@ -1836,6 +1836,46 @@ unset($mouse);  // $productStats[$mouse] is now gone
 
 [▶](https://phan.github.io/demo/?c=DwfgDgFmBQDGA2BDAzsgBABQE4HsAmArrAC5oDe0aVaYBARvAJaxoBmBAdiYzh2gPr9YvZMSxFiACkrVZtBszSisjDgHM0AEg6IAtgFMANDNlV5TFq3g5EpTWBWx9JtAEpyAX2hfoAel9oACpYiLAA1jS4hCRKxLaMoszoAO6MxBA4BKQO+gBu+hzEqhpqiFh0iGr6aMLw8PrcvH4AVM1oAAK5ZWgA6vqIYQCyiGDA2PgShmhlIQCeZLmM+snIAFyqxIa0WLAQKPprGx4AfFoOEyQAynHE6M2+0PZREte26AC8aBzLvf1DI5JXABuaCPJBgYg4MBoT7fZKYZ4kSQAcgAMiNIWBkVMAJx4gB0eOBj10mWQ1VhP3G0SkyMGZP02LQACYcYSccTHucaa9bgBtTTgzEAXRhaD5yMWy2QyJhpwAjABWAAMU2R212+xlcrQiuFIKeF2IvOQAtJBHJos+EqlK1l71OAGZlaq0OqCDs9uTtQ6WXqQX4AgBBWBOVBoVLpNgEOpoYizMDVZCIVj6ePQRisNCSBLkqSGnk3U2CjFQ4WudwUWSaURvMUFl5FgVCssg2T+TB7PhhDg4FZaWu3NAJaZYOYLJYrdaFLYezXe6fELyyBoZNAAInREKhq3INabksnMuFHjQtuQUzI+7eEo1XoOyJPNDn9+QAB0OOuQT4Oz0IAVIiNYd0E4PMpnSao+gGYZoQKMRZmA6YshwXR4lgRA6gQrB9FJfI8GgUC00kTRzXJYEqA7BsribEiGVFEde3hNReH0IA&php=84&phan=v6-dev&ast=1.1.3 "Try this example in Phan-in-Browser")
 
+### ArrayObject and ArrayIterator
+
+`ArrayObject`, `ArrayIterator` and `SeekableIterator` are generic, as in PHPStan and Psalm.
+
+**Template Parameters:**
+- `TKey` - The type of the keys (defaults to `mixed`)
+- `TValue` - The type of the values (defaults to `mixed`)
+
+```php
+class Foo {
+    public function name(): string { return 'foo'; }
+}
+
+/** @param ArrayObject<string, Foo> $foos */
+function names(ArrayObject $foos): void {
+    echo $foos['a']->name();              // $foos['a'] is Foo
+    echo $foos->offsetGet('a')->name();   // Foo
+    $copy = $foos->getArrayCopy();        // array<string, Foo>
+    foreach ($foos->getIterator() as $key => $foo) {
+        // $key is string, $foo is Foo
+    }
+    $foos->append(new stdClass());        // reported: stdClass is not Foo
+    $foos->offsetSet('b', 42);            // reported: int is not Foo
+}
+
+/**
+ * @extends ArrayObject<int, Foo>
+ */
+class FooList extends ArrayObject {}
+```
+
+`current()`, `key()` and `foreach` of an `ArrayIterator<int, string>` give `string` values and `int` keys.
+
+Because the template types default to `mixed`, an `ArrayObject` written without template arguments, and a class that extends `ArrayObject` without `@extends`, are not checked against them and do not cause `PhanGenericMissingParameters`.
+
+**Current limits:**
+- The template arguments are not inferred from the constructor's argument: `new ArrayObject(['a' => new Foo()])` is `\ArrayObject`. Use `/** @var ArrayObject<string, Foo> $o */`.
+- A `foreach` directly over an `ArrayObject<K, V>` variable does not use the template arguments; iterate over `$o->getIterator()` to get them.
+- `$o['k'] = $v` and `$o[] = $v` are not checked against `TValue` (`offsetSet()` and `append()` are).
+
 ### Generic Array Functions
 
 Phan v6 provides generic type annotations for many standard array functions, allowing type information to flow through transformations.
