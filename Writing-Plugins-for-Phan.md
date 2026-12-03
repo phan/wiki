@@ -158,6 +158,27 @@ The [Method](https://github.com/phan/phan/blob/v6/src/Phan/Language/Element/Meth
 ## Func
 Similarly, the [Func](https://github.com/phan/phan/blob/v6/src/Phan/Language/Element/Func.php) class contains things you'll need to know about functions.
 
+## Analyzing a function or method body on demand
+
+A plugin that needs the result of analyzing another function or method (for example, to follow values into a callee) can analyze its body with
+`analyzeWithPluginRecursionLimit()` of [Method](https://github.com/phan/phan/blob/v6/src/Phan/Language/Element/Method.php) and [Func](https://github.com/phan/phan/blob/v6/src/Phan/Language/Element/Func.php) (from the [Analyzable](https://github.com/phan/phan/blob/v6/src/Phan/Analysis/Analyzable.php) trait):
+
+```php
+// in a visitor of the plugin; $func is a Method or Func with a body
+$func->analyzeWithPluginRecursionLimit($func->getContext(), $this->code_base, 5);
+```
+
+Unlike `analyze()`, which is limited by the config setting `maximum_recursion_depth` (default 2) and counts towards it, these calls have their own depth, limited by the `$max_depth` that the plugin passes:
+
+- A call is not blocked when Phan is at its own maximum depth, and does not use up any of Phan's depth. The analyses that Phan does itself inside the body (e.g. of a called method with the types of the arguments) are done or skipped as they would be at the depth Phan was at.
+- The parameters have their declared types in the body, also when the call is made while Phan is analyzing a function with the types of the arguments (for an inherited method, those of the method that declares the body).
+- A method that Phan has marked as already analyzed for its next visit (after it analyzed the method early to find its static property modifications) is still analyzed, and the mark is kept for Phan.
+- `$max_depth` is the only protection against infinite recursion (a function that calls itself, when the plugin analyzes each callee): the body is not analyzed if `$max_depth` of these calls are already in progress. As for Phan's own depth, the depth is counted separately for methods and for functions/closures.
+- Phan does not remember what was analyzed: avoiding repeated work (e.g. not analyzing the function that is already being analyzed) is up to the plugin.
+- Like `analyze()`, it does nothing in quick mode, for a function-like without a node, or for a closure with `use` variables.
+
+The body is analyzed with all plugins, and issues found in it are emitted as usual (at the lines of the body).
+
 ## Context
 A [Context](https://github.com/phan/phan/blob/v6/src/Phan/Language/Context.php) is a thing defined for every line of code that tells you which file you're in, which line you're on, which class you're in, which methods, function or closure you're in and the [Scope](https://github.com/phan/phan/blob/v6/src/Phan/Language/Scope.php) that is available to you which contains all local and global variables.
 
