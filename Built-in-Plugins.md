@@ -148,7 +148,7 @@ What it does:
 
 When it does not guess:
 
-- The framework's base configuration is only used for the standard Laravel 11+ bootstrap (`bootstrap/app.php` calls `Application::configure()`) and when no class of the application extends the container.
+- The framework's base configuration (Laravel 11+) is used, as the framework does, with either style of `bootstrap/app.php` (`Application::configure()` or `new Application(...)`), unless `bootstrap/app.php` calls `dontMergeFrameworkConfiguration()`, does not exist or cannot be parsed, and only when no class of the application extends the container.
 - A config file that exists but cannot be read statically gives nothing; it is never replaced by the base configuration. `return require __DIR__ . '/other.php';` is followed (the other file is parsed, not run) when the path is a literal inside the project.
 - If the application extends `Illuminate\Foundation\Application` or `Illuminate\Container\Container`, `app('config')` and the other core keys keep their declared types. A service provider that rebinds a core key is not detected.
 - A literal argument is only used when every possible value of the argument is a literal string or null: `app($flag ? 'cache' : null)` is `CacheManager|Application`, and `app($key)` with an unknown string keeps the declared type.
