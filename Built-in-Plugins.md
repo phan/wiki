@@ -122,7 +122,7 @@ What it does:
 
 - **Facade aliases.** The global aliases are registered as class aliases before the analysis (whether or not `enable_class_alias_support` is set), so `\DB::table()`, `\Log::info()` and a parameter typed `\Eloquent` are checked against the real classes. They come from:
   - `Illuminate\Support\Facades\Facade::defaultAliases()` of the installed framework (Laravel 9+),
-  - `'aliases'` in `config/app.php`: a literal array, or `Facade::defaultAliases()->merge([...])->toArray()`. Without that key, the framework's base `config/app.php` is used (Laravel 11+, which has the defaults),
+  - `'aliases'` in `config/app.php`: a literal array, or `Facade::defaultAliases()->merge([...])->toArray()` (also with `->forget(...)`, `->except(...)` or `->only(...)` of literal keys in the chain). Without that key, the framework's base `config/app.php` is used (Laravel 11+, which has the defaults),
   - `extra.laravel.aliases` of the installed packages in `vendor/composer/installed.json` (or the `config.vendor-dir` of `composer.json`), except the packages in `extra.laravel.dont-discover` (`*` disables all of them).
 
   An alias whose name is a declared class, or whose class is not in the code base, is skipped.
